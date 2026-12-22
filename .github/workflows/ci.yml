@@ -48,7 +48,9 @@ jobs:
           nimble setup
           # The extension/appex support required by nimpacker/meta.nims is on
           # master after v0.2.9, so install from that pinned commit.
-          nimble install -y "https://github.com/nimpacker/nimpacker#209695797e05a412674903d74d3043fbe4a72339"
+          # Nimble CLI syntax for a git ref is URL@#<commit> (run outside the
+          # project directory so the local package requirements stay untouched).
+          (cd "$RUNNER_TEMP" && nimble install -y "https://github.com/nimpacker/nimpacker@#209695797e05a412674903d74d3043fbe4a72339")
 
       - name: Run unit tests
         run: scripts/test.sh
