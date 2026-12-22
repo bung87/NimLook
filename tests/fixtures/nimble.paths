@@ -1,0 +1,4 @@
+--noNimblePath
+--path:"/Users/ada/projects/widget/src"
+--path:"/Users/ada/projects/shared libs/checksums/src"
+--path:"../vendor/nimcrypto"

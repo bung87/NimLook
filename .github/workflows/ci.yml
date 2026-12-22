@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  # Needed for softprops/action-gh-release on tag pushes.
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    name: Test & Universal DMG (macOS)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # setup-nim-action v2 downloads the prebuilt Nim binaries for the runner
+      # (no choosenim, no building the compiler from source).
+      - name: Set up Nim (prebuilt binaries)
+        uses: jiro4989/setup-nim-action@v2
+        with:
+          nim-version: "2.2.12"
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Cache nimble packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nimble
+          key: ${{ runner.os }}-nimble-v2-${{ hashFiles('nimlook.nimble') }}
+          restore-keys: |
+            ${{ runner.os }}-nimble-v2-
+
+      - name: Install create-dmg
+        run: brew install create-dmg
+
+      - name: Install Nim dependencies and NimPacker
+        run: |
+          nimble install -d -y
+          nimble setup
+          # The extension/appex support required by nimpacker/meta.nims is on
+          # master after v0.2.9, so install from that pinned commit.
+          nimble install -y "https://github.com/nimpacker/nimpacker#209695797e05a412674903d74d3043fbe4a72339"
+
+      - name: Run unit tests
+        run: scripts/test.sh
+
+      - name: Build Universal DMG (ad-hoc signed)
+        env:
+          NIMLOOK_SIGN_IDENTITY: "-"
+        run: scripts/package.sh universal
+
+      - name: Verify DMG contents
+        run: |
+          set -euo pipefail
+          MNT="$(mktemp -d)"
+          trap 'hdiutil detach "$MNT" -quiet >/dev/null 2>&1 || true' EXIT
+          hdiutil attach -nobrowse -readonly -mountpoint "$MNT" dist/NimLook_universal.dmg >/dev/null
+          APP="$MNT/NimLook.app"
+          test -d "$APP/Contents/PlugIns/NimLookPreview.appex"
+          test -L "$MNT/Applications"
+          lipo -archs "$APP/Contents/MacOS/nimlook"
+          lipo -archs "$APP/Contents/PlugIns/NimLookPreview.appex/Contents/MacOS/NimLookPreview"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          codesign -dv "$APP" 2>&1 | grep -E "Signature|Identifier|Format"
+          shasum -a 256 dist/NimLook_universal.dmg
+
+      - name: Upload DMG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NimLook-universal-dmg
+          path: dist/NimLook_universal.dmg
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/NimLook_universal.dmg
+          generate_release_notes: true

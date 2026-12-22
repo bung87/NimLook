@@ -1,0 +1,16 @@
+# Build outputs
+/build/
+/dist/
+.nimpacker_cache/
+
+# Local assistant workspace data
+/.workbuddy/
+
+# Machine-specific Nimble dependency paths (regenerate with `nimble setup`)
+/nimble.paths
+nimble.develop
+
+# Nim compiler cache
+/nimcache/
+*.o
+*.exe
