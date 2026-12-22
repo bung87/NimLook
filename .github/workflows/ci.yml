@@ -18,7 +18,10 @@ concurrency:
 jobs:
   macos:
     name: Test & Universal DMG (macOS)
-    runs-on: macos-latest
+    # Intel macOS avoids the arm64 runner pool, which has been hitting
+    # GitHub's 15-minute hosted-runner acquisition timeout. config.nims passes
+    # explicit -arch flags so the universal build works from either host arch.
+    runs-on: macos-15-intel
     steps:
       - name: Checkout
         uses: actions/checkout@v4

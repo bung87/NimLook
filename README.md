@@ -86,8 +86,10 @@ It verifies the universal slices with `lipo`, the signature with
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on `macos-latest` for pushes to `main`/`master`,
-tags `v*`, pull requests and manual dispatch:
+`.github/workflows/ci.yml` runs on `macos-15-intel` (Intel macOS avoids the
+arm64 hosted-runner capacity queue; `config.nims` makes universal builds work
+from either host architecture) for pushes to `main`/`master`, tags `v*`, pull
+requests and manual dispatch:
 
 1. `jiro4989/setup-nim-action@v2` installs the prebuilt Nim 2.2.12 binaries
    (no compiler bootstrap or choosenim).
